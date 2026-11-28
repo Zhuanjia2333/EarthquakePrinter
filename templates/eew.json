@@ -1,0 +1,66 @@
+{
+  "name": "预警速报（醒目版）",
+  "desc": "预警/紧急地震速报专用：反白大标题+超大震级+震度",
+  "blocks": [
+    {
+      "type": "beep"
+    },
+    {
+      "type": "banner",
+      "text": "地震预警",
+      "align": "center",
+      "size": "double",
+      "bold": true,
+      "invert": true
+    },
+    {
+      "type": "magnitude",
+      "prefix": "M",
+      "align": "center",
+      "size": "quad",
+      "show_label": true,
+      "show_bar": true,
+      "bar_cells": 16
+    },
+    {
+      "type": "divider",
+      "style": "solid"
+    },
+    {
+      "type": "kv",
+      "items": "震中|{{place}}\n时刻|{{time}}\n深度|{{depth}}",
+      "label_width": 7,
+      "align": "left",
+      "size": "tall2"
+    },
+    {
+      "type": "kv",
+      "items": "最大震度|{{intensity}}\n海啸|{{tsunami}}",
+      "label_width": 9,
+      "align": "left"
+    },
+    {
+      "type": "divider",
+      "style": "dashed"
+    },
+    {
+      "type": "text",
+      "text": "注意避险 · 远离玻璃与吊物",
+      "align": "center",
+      "size": "tall2",
+      "bold": true
+    },
+    {
+      "type": "text",
+      "text": "{{cat}} / {{print_time}}",
+      "align": "center"
+    },
+    {
+      "type": "feed",
+      "lines": 3
+    },
+    {
+      "type": "cut"
+    }
+  ]
+}

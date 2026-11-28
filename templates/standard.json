@@ -1,0 +1,65 @@
+{
+  "name": "标准地震播报",
+  "desc": "适合日常：标题+震级+关键字段+详情二维码",
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{cat}}",
+      "align": "center",
+      "size": "normal"
+    },
+    {
+      "type": "divider",
+      "style": "solid"
+    },
+    {
+      "type": "banner",
+      "text": "{{headline}}",
+      "align": "center",
+      "size": "double",
+      "bold": true
+    },
+    {
+      "type": "magnitude",
+      "prefix": "M",
+      "align": "center",
+      "size": "quad",
+      "show_label": true,
+      "show_bar": false
+    },
+    {
+      "type": "divider",
+      "style": "dashed"
+    },
+    {
+      "type": "kv",
+      "items": "发震时刻|{{time}}\n参考位置|{{place}}\n所属地区|{{region}}\n震源深度|{{depth}}",
+      "label_width": 9,
+      "align": "left"
+    },
+    {
+      "type": "divider",
+      "style": "dashed"
+    },
+    {
+      "type": "kv",
+      "items": "数据来源|{{source}}\n经纬度|{{coord}}\n打印时间|{{print_time}}",
+      "label_width": 9,
+      "align": "left"
+    },
+    {
+      "type": "qrcode",
+      "data": "{{url}}",
+      "caption": "",
+      "align": "center"
+    },
+    {
+      "type": "text",
+      "text": "— 地震信息自动播报 —",
+      "align": "center"
+    },
+    {
+      "type": "cut"
+    }
+  ]
+}

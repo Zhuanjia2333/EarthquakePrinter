@@ -1,0 +1,23 @@
+# 运行数据（含打印记录，不要提交）
+data/
+printouts/
+*.db
+*.log
+
+# 本机配置（含打印机 IP / 序列号，请用 config.example.json 代替）
+config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

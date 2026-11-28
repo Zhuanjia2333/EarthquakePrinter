@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地震实时播报 · 80mm 小票终端</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">EQ</div>
+    <div>
+      <div class="t1">地震实时播报终端</div>
+      <div class="t2">官方数据源 · 80mm 热敏小票</div>
+    </div>
+  </div>
+  <div class="statuswrap">
+    <span id="dot" class="dot"></span>
+    <span id="stateText" class="state">未启动</span>
+    <span class="sep"></span>
+    <span id="today" class="kpi">今日 0 张</span>
+    <span class="sep"></span>
+    <span id="prnStatus" class="kpi small">打印机检测中…</span>
+  </div>
+  <div class="actions">
+    <button id="btnTest" class="btn ghost">测试打印</button>
+    <button id="btnStart" class="btn primary">开始监控</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="monitor">监控源</button>
+  <button class="tab" data-tab="board">全球看板</button>
+  <button class="tab" data-tab="regions">关注地区</button>
+  <button class="tab" data-tab="template">小票模板</button>
+  <button class="tab" data-tab="printer">打印机</button>
+  <button class="tab" data-tab="logs">事件与日志</button>
+</nav>
+
+<main>
+  <!-- ============ 监控源 ============ -->
+  <section class="panel active" id="panel-monitor">
+    <div class="col left">
+      <div class="card">
+        <div class="cardhead">
+          <h2>数据源</h2>
+          <div class="headright">
+            <span class="hint">点击开关即时启停；间隔可逐源设置</span>
+            <button class="btn tiny" id="btnAddSrc">＋ 添加自定义源</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table class="src">
+            <thead><tr>
+              <th>启用</th><th>数据源</th><th>类型</th><th>间隔(s)</th>
+              <th>最近成功</th><th>条数</th><th>最近错误</th><th>操作</th>
+            </tr></thead>
+            <tbody id="srcBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col right narrow">
+      <div class="card">
+        <div class="cardhead"><h2>播报策略</h2></div>
+        <div class="form">
+          <div class="sect">震级门槛</div>
+          <label>普通地区 ≥ M <input type="number" step="0.1" id="min_mag"><em>选中地区的默认门槛</em></label>
+          <label>重点地区 ≥ M <input type="number" step="0.1" id="key_min_mag"><em>带 ★ 的地区</em></label>
+          <label>「全球」≥ M <input type="number" step="0.1" id="global_min_mag"><em>防全球源刷屏</em></label>
+          <div class="sect">新鲜度（防止补打旧闻、一次打光纸）</div>
+          <label>时效窗口(分钟) <input type="number" id="fresh_minutes"><em>距发生超过此时长的事件只登记不打印（0 = 不限制）</em></label>
+          <label>预警时效(分钟) <input type="number" id="eew_fresh_minutes"><em>预警速报的有效时间，过期只记录</em></label>
+          <label>每批最多打印(张) <input type="number" id="batch_max"><em>一轮抓取命中多条时，只打震级最高的 N 张</em></label>
+          <label>每分钟最多打印 <input type="number" id="max_print_per_minute"><em>全局兜底节流</em></label>
+          <div class="sect">去重与补打</div>
+          <label>事件有效期(分钟) <input type="number" id="max_age_minutes"><em>更早的迟到数据不播报</em></label>
+          <label>启动静默基线(分钟) <input type="number" id="baseline_minutes"><em>启动时更早的历史不补打</em></label>
+          <label class="chk"><input type="checkbox" id="reprint_on_revision"> 同一事件数据修正后重新打印</label>
+          <label>补打冷却(分钟) <input type="number" id="reprint_cooldown_minutes" min="0" max="60"><em>同一事件此时段内不重复补打</em></label>
+          <label class="chk"><input type="checkbox" id="dedup_cross_source"> 多源报同一震情只出一张票</label>
+          <label class="chk"><input type="checkbox" id="eew_ignore_mag"> 预警类不复核震级，直接打印</label>
+          <label>预警最小震度
+            <select id="eew_min_scale">
+              <option value="10">震度 1</option><option value="20">震度 2</option>
+              <option value="30">震度 3</option><option value="40">震度 4</option>
+              <option value="45">震度 5弱</option><option value="50">震度 5強</option>
+              <option value="55">震度 6弱</option><option value="60">震度 6強</option>
+              <option value="70">震度 7</option>
+            </select><em>低于此震度的速报不打印</em></label>
+          <div class="sect">夜间静默</div>
+          <label class="chk"><input type="checkbox" id="quiet_enabled"> 启用静默</label>
+          <label class="inline">从 <input type="text" id="quiet_start" placeholder="23:00"> 至
+            <input type="text" id="quiet_end" placeholder="07:00"></label>
+          <div class="sect">其它</div>
+          <label class="chk"><input type="checkbox" id="sound"> 收到播报时电脑响提示音</label>
+          <label class="chk"><input type="checkbox" id="_autostart"> 启动服务后自动开始监控</label>
+          <button class="btn primary wide" id="btnSaveMonitor">保存播报策略</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 关注地区 ============ -->
+  <section class="panel" id="panel-regions">
+    <div class="card full">
+      <div class="cardhead">
+        <h2>关注的国家 / 地区</h2>
+        <span class="hint">勾选即关注；★ 为重点地区，可用更低的震级门槛</span>
+      </div>
+      <div class="regionbar">
+        <input type="search" id="regSearch" placeholder="搜索国家 / 省份 / 英文名">
+        <button class="btn tiny" id="regAll">全部选中</button>
+        <button class="btn tiny" id="regNone">全部取消</button>
+        <button class="btn tiny" id="regCn">只选中国</button>
+        <button class="btn primary" id="regSave">保存地区选择</button>
+        <span id="regCount" class="hint"></span>
+      </div>
+      <div id="regionArea" class="regionarea"></div>
+    </div>
+  </section>
+
+  <!-- ============ 模板 ============ -->
+  <section class="panel" id="panel-template">
+    <div class="col tplleft">
+      <div class="card">
+        <div class="cardhead"><h2>模板</h2></div>
+        <div class="tplselect">
+          <select id="tplSelect"></select>
+          <button class="btn tiny" id="tplNew">新建</button>
+          <button class="btn tiny" id="tplCopy">复制</button>
+          <button class="btn tiny danger" id="tplDel">删除</button>
+        </div>
+        <div class="tplselect">
+          <span class="hint">测定用</span>
+          <select id="tplMain"></select>
+          <span class="hint">预警用</span>
+          <select id="tplEew"></select>
+          <button class="btn tiny" id="tplDefault">设为默认</button>
+        </div>
+        <div class="cardhead sub"><h2>积木块（自上而下 = 打印顺序）</h2></div>
+        <ul class="blocks" id="blockList"></ul>
+        <div class="blockbar">
+          <select id="newBlockType"></select>
+          <button class="btn tiny" id="blockAdd">＋ 添加块</button>
+          <button class="btn tiny" id="blockUp">↑ 上移</button>
+          <button class="btn tiny" id="blockDown">↓ 下移</button>
+          <button class="btn tiny danger" id="blockDel">删除块</button>
+        </div>
+      </div>
+    </div>
+    <div class="col tplmid">
+      <div class="card">
+        <div class="cardhead"><h2>块属性</h2><span class="hint" id="blockTitle"></span></div>
+        <div class="form" id="blockForm"><div class="empty">在左侧选择一个积木块</div></div>
+        <div class="varbox" id="varBox"></div>
+      </div>
+    </div>
+    <div class="col tplright">
+      <div class="card previewcard">
+        <div class="cardhead">
+          <h2>80mm 小票预览</h2>
+          <select id="previewKind" class="mini">
+            <option value="quake">测定样例</option>
+            <option value="eew">预警样例</option>
+          </select>
+        </div>
+        <div class="paperwrap"><div class="paper" id="paper"></div></div>
+        <div class="previewfoot">
+          <button class="btn tiny" id="btnPrintThis">用此模板测试打印</button>
+          <button class="btn tiny" id="btnExportTxt">导出文本</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 打印机 ============ -->
+  <section class="panel" id="panel-printer">
+    <div class="col left">
+      <div class="card">
+        <div class="cardhead"><h2>连接方式</h2><span class="hint" id="prnNow"></span></div>
+        <div class="form">
+          <div class="modes">
+            <label class="mode"><input type="radio" name="mode" value="tcp">
+              <b>网络 RAW 9100</b><span>打印机接网线/局域网，直接发 ESC/POS，最快最稳</span></label>
+            <label class="mode"><input type="radio" name="mode" value="windows">
+              <b>Windows 驱动 RAW</b><span>系统已装驱动（USB 机型），走 winspool 透传</span></label>
+            <label class="mode"><input type="radio" name="mode" value="serial">
+              <b>串口</b><span>USB 转串口机型，需安装 pyserial</span></label>
+            <label class="mode"><input type="radio" name="mode" value="file">
+              <b>导出文件</b><span>不发打印机，只保存字节流用于调试</span></label>
+          </div>
+          <div class="sect">连接参数</div>
+          <label>打印机 IP <input type="text" id="p_ip" placeholder="192.168.1.17"></label>
+          <label>端口 <input type="text" id="p_port" placeholder="9100" class="narrowin"></label>
+          <label>系统打印机 <span class="inlineBox">
+            <select id="p_name"></select>
+            <button class="btn tiny" id="prnRefresh">刷新列表</button></span></label>
+          <label>串口 <input type="text" id="p_serial" placeholder="COM3" class="narrowin"></label>
+          <label>波特率 <input type="text" id="p_baud" placeholder="9600" class="narrowin"></label>
+          <div class="sect">纸张与字符</div>
+          <label>纸张宽度
+            <select id="p_paper"><option>80</option><option>76</option><option>58</option><option>57</option></select> mm</label>
+          <label>字符集
+            <select id="p_charset"><option>gb18030</option><option>gbk</option><option>utf-8</option><option>big5</option></select></label>
+          <label class="chk"><input type="checkbox" id="p_cut"> 打完自动切纸</label>
+          <label class="chk"><input type="checkbox" id="p_beep"> 打印前蜂鸣提示</label>
+          <div class="btnrow">
+            <button class="btn primary" id="prnSave">保存设置</button>
+            <button class="btn" id="prnProbe">检测连接</button>
+            <button class="btn" id="prnTest">测试打印</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col right">
+      <div class="card">
+        <div class="cardhead"><h2>接入要点 / 排障</h2></div>
+        <div class="help">
+          <h3>一、网络 RAW（推荐）</h3>
+          <p>打印机自检页可看到 IP；电脑与打印机同网段、能 ping 通；端口填 9100（RAW/JetDirect）。本系统用 socket 直发 ESC/POS，不经过 Windows 驱动。</p>
+          <p>若你的机型只支持 LPR(515)、IPP(631)，请在打印机 Web 后台开启 RAW 9100。</p>
+          <h3>二、Windows 驱动 RAW 透传</h3>
+          <p>适合 USB 机型。需先安装厂商驱动并能在「设备和打印机」里看到；本系统通过 winspool 以 RAW 方式写入，绕开图形渲染，中文不乱码。</p>
+          <h3>三、串口</h3>
+          <p>需 <code>pip install pyserial</code>；USB 转串口机型选 COM 口，波特率常见 9600/19200/38400。</p>
+          <h3>四、纸张与字符集</h3>
+          <p>80mm 机型有效宽 72mm（576 dots），Font A 每行 48 个半角字符。国内热敏机默认 GBK/GB18030；乱码时依次切换 gb18030 → gbk → utf-8 → big5。</p>
+          <p>日文地名在 GB 字符集下会显示为问号，此时把模板里的 <code>{{place}}</code> 换成 <code>{{place_en}}</code>。</p>
+          <h3>五、常见问题</h3>
+          <p><b>打印空白</b>：连接方式选错，网络机型不要走驱动。</p>
+          <p><b>只打半张</b>：纸张宽度选错，58mm 机器请改 58。</p>
+          <p><b>切纸不动</b>：部分机型需在自检菜单里开启「自动切纸」。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 日志 ============ -->
+  <section class="panel" id="panel-logs">
+    <div class="col left">
+      <div class="card">
+        <div class="cardhead">
+          <h2>已抓取事件</h2>
+          <span class="inlineBox">
+            <span class="evstamp" id="evStamp">自动刷新中…</span>
+            <input type="search" id="evFilter" placeholder="筛选位置 / 地区">
+            <button class="btn tiny" id="evRefresh">刷新</button>
+          </span>
+        </div>
+        <div class="tablewrap tall">
+          <table class="ev">
+            <thead><tr><th>发震时刻</th><th>震级</th><th>地区</th><th>位置</th><th>来源</th><th>状态</th><th></th></tr></thead>
+            <tbody id="evBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col right narrow">
+      <div class="card dark">
+        <div class="cardhead"><h2>运行日志</h2><button class="btn tiny" id="logClear">清屏</button></div>
+        <div class="logbox" id="logBox"></div>
+        <div class="cardhead sub"><h2>快捷操作</h2></div>
+        <div class="btnrow">
+          <button class="btn" id="btnOpenDir">打开程序目录</button>
+        </div>
+        <p class="hint pad">程序目录：含 config.json、templates/、printouts/、data/events.db</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 全球看板 ============ -->
+  <section class="panel" id="panel-board">
+    <div class="board-main">
+      <div class="board-toolbar">
+        <div class="seg" id="bRange">
+          <button data-h="1">近 1h</button>
+          <button data-h="6">近 6h</button>
+          <button data-h="24" class="on">近 24h</button>
+          <button data-h="0">近 7 天</button>
+        </div>
+        <label class="bmlabel">最小震级
+          <input type="range" id="bMag" min="0" max="7" step="0.5" value="0">
+          <b id="bMagVal">M0</b>
+        </label>
+        <span class="grow"></span>
+        <div class="bzoom">
+          <button class="zbtn" id="bZoomOut" title="缩小">−</button>
+          <span id="bZoomVal">100%</span>
+          <button class="zbtn" id="bZoomIn" title="放大">＋</button>
+          <button class="zbtn wide" id="bReset" title="回到全球视图">复位</button>
+        </div>
+        <span class="board-meta" id="bMeta">连接中…</span>
+        <button class="btn ghost sm" id="bRefresh">刷新数据</button>
+      </div>
+      <div class="board-srcbar" id="bSrcBar"></div>
+      <div class="board-canvas">
+        <canvas id="bCanvas"></canvas>
+        <div class="board-tip" id="bTip" hidden></div>
+        <div class="board-legend">
+          <span><i style="background:#2fe6c8"></i>M &lt; 3</span>
+          <span><i style="background:#ffd95e"></i>3 – 4.9</span>
+          <span><i style="background:#ff9f43"></i>5 – 5.9</span>
+          <span><i style="background:#ff4d5e"></i>≥ 6</span>
+          <span class="in10"><i></i>预警 EEW</span>
+        </div>
+      </div>
+    </div>
+    <aside class="board-side">
+      <div class="bgauge">
+        <div class="bgauge-num" id="bCount">0</div>
+        <div class="bgauge-cap">窗口内事件</div>
+      </div>
+      <div class="bstat-row">
+        <div class="bstat"><b id="bMax">—</b><em>最大震级</em></div>
+        <div class="bstat"><b id="bEew">0</b><em>预警条数</em></div>
+        <div class="bstat"><b id="bPrinted">0</b><em>已出票</em></div>
+      </div>
+      <div class="bcard">
+        <h3>地区热点</h3>
+        <div class="bbars" id="bRegions"><p class="bhint">暂无数据</p></div>
+      </div>
+      <div class="bcard">
+        <h3>来源分布</h3>
+        <div class="bdots" id="bSources"><p class="bhint">暂无数据</p></div>
+      </div>
+      <div class="bcard grow">
+        <h3>最新事件</h3>
+        <div class="blist" id="bRecent"><p class="bhint">暂无数据</p></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="statusbar"><span id="footMsg">就绪</span><span id="footVer">v1.0</span></footer>
+
+<!-- 自定义数据源 -->
+<div class="modal" id="srcModal" hidden>
+  <div class="modalbox">
+    <div class="mhead">
+      <h3 id="srcModalTitle">添加自定义数据源</h3>
+      <button class="mx" id="srcModalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="mbody">
+      <div class="mcol2">
+        <label>显示名称 <input type="text" id="csName" placeholder="例如 台湾 CWA / 四川局"></label>
+        <label>轮询间隔(s) <input type="number" id="csInterval" min="5" value="60"></label>
+      </div>
+      <label>接口 URL <input type="text" id="csUrl" placeholder="https://example.com/api/list.json"></label>
+      <label>列表所在路径 <input type="text" id="csPath" placeholder="例如 data.items；顶层就是数组则留空"></label>
+      <div class="sect">字段映射（填接口 JSON 里对应的键名，支持 a.b 嵌套）</div>
+      <div class="mcol4">
+        <label>时间 <input type="text" id="csT" value="time"></label>
+        <label>纬度 <input type="text" id="csLat" value="lat"></label>
+        <label>经度 <input type="text" id="csLon" value="lon"></label>
+        <label>震级 <input type="text" id="csMag" value="mag"></label>
+        <label>深度 <input type="text" id="csDep" value="depth"></label>
+        <label>地名 <input type="text" id="csPlace" value="place"></label>
+        <label>唯一ID <input type="text" id="csId" value="id"></label>
+        <label>版本/更新 <input type="text" id="csRev" value="rev"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="csEnabled" checked> 保存后立即启用</label>
+      <div class="testout" id="csTestOut" hidden></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn tiny" id="csTest">测试抓取</button>
+      <span class="grow"></span>
+      <button class="btn tiny" id="srcModalCancel">取消</button>
+      <button class="btn primary tiny" id="csSave">保存</button>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

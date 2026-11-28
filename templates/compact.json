@@ -1,0 +1,30 @@
+{
+  "name": "极简一条",
+  "desc": "省纸模式：两行搞定",
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{headline}} M{{mag}} {{mag_label}}",
+      "align": "left",
+      "size": "double",
+      "bold": true
+    },
+    {
+      "type": "text",
+      "text": "{{time}} {{place}}",
+      "align": "left"
+    },
+    {
+      "type": "text",
+      "text": "深{{depth}} {{coord}} {{source_short}}",
+      "align": "left"
+    },
+    {
+      "type": "feed",
+      "lines": 1
+    },
+    {
+      "type": "cut"
+    }
+  ]
+}

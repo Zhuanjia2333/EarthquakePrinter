@@ -1,0 +1,51 @@
+{
+  "name": "中国台网播报",
+  "desc": "中文地名优先，含省内定位信息",
+  "blocks": [
+    {
+      "type": "banner",
+      "text": "中国地震台网",
+      "align": "center",
+      "size": "normal",
+      "bold": true
+    },
+    {
+      "type": "divider",
+      "style": "dashed"
+    },
+    {
+      "type": "magnitude",
+      "prefix": "M",
+      "align": "center",
+      "size": "triple",
+      "show_label": true,
+      "show_bar": true,
+      "bar_cells": 20
+    },
+    {
+      "type": "text",
+      "text": "{{place}}",
+      "align": "center",
+      "size": "tall2",
+      "bold": true
+    },
+    {
+      "type": "divider",
+      "style": "dashed"
+    },
+    {
+      "type": "kv",
+      "items": "发震时刻|{{time}}\n震中位置|{{coord}}\n震源深度|{{depth}}\n所属地区|{{region}}",
+      "label_width": 9,
+      "align": "left"
+    },
+    {
+      "type": "text",
+      "text": "数据来源：{{cat}}",
+      "align": "center"
+    },
+    {
+      "type": "cut"
+    }
+  ]
+}

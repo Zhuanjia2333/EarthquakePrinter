@@ -1,0 +1,75 @@
+{
+  "monitor": {
+    "min_mag": 3,
+    "key_min_mag": 5,
+    "global_min_mag": 12,
+    "max_age_minutes": 180,
+    "fresh_minutes": 20,
+    "eew_fresh_minutes": 10,
+    "batch_max": 3,
+    "baseline_minutes": 10,
+    "reprint_on_revision": true,
+    "reprint_cooldown_minutes": 5,
+    "reprint_max": 3,
+    "dedup_cross_source": true,
+    "max_print_per_minute": 6,
+    "quiet_enabled": false,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00",
+    "eew_ignore_mag": false,
+    "eew_min_scale": 40,
+    "sound": true
+  },
+  "sources": {
+    "cenc": { "enabled": true, "interval": 60 },
+    "usgs": { "enabled": false, "interval": 60, "feed": "all_day" },
+    "emsc": { "enabled": false, "interval": 60, "minmag": 2.5 },
+    "jma": { "enabled": true, "interval": 60 },
+    "bmkg": { "enabled": false, "interval": 120 },
+    "geonet": { "enabled": false, "interval": 120 },
+    "afad": { "enabled": false, "interval": 120 },
+    "ingv": { "enabled": false, "interval": 120 },
+    "gfz": { "enabled": false, "interval": 120 },
+    "p2pquake_eew": { "enabled": true, "interval": 8 },
+    "custom": {
+      "enabled": false,
+      "interval": 60,
+      "url": "",
+      "key": "custom",
+      "list_path": "",
+      "map": {
+        "id": "id",
+        "time": "time",
+        "lat": "lat",
+        "lon": "lon",
+        "depth": "depth",
+        "mag": "mag",
+        "place": "place"
+      }
+    }
+  },
+  "regions": {
+    "selected": [
+      "cn_cq", "cn_sc", "cn_gz", "cn_yn", "cn_xz", "cn_gs", "cn_qh",
+      "cn_xj", "cn_tw", "jp_all"
+    ],
+    "key": ["cn_cq", "cn_sc", "cn_gz", "cn_yn"]
+  },
+  "printer": {
+    "mode": "tcp",
+    "ip": "192.168.1.100",
+    "port": 9100,
+    "name": "",
+    "serial": "",
+    "baud": 9600,
+    "paper_mm": 80,
+    "charset": "gb18030",
+    "cut": true,
+    "beep": true,
+    "timeout": 5
+  },
+  "template": { "main": "standard", "eew": "eew" },
+  "display_utc_offset": 8,
+  "web": { "port": 8848, "host": "0.0.0.0" },
+  "ui": { "autostart": true, "minimize_to_tray": false }
+}

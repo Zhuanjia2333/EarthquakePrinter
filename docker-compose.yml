@@ -1,0 +1,24 @@
+services:
+  eqprinter:
+    build: .
+    image: earthquake-printer:latest
+    container_name: eqprinter
+    restart: unless-stopped
+    ports:
+      - "8848:8848"
+    environment:
+      TZ: Asia/Shanghai
+      EP_HOST: 0.0.0.0
+      EP_PORT: 8848
+    volumes:
+      # 打印记录库与出票留档
+      - ./data:/app/data
+      - ./printouts:/app/printouts
+      # 配置文件（首次启动前可先 cp config.example.json config.json）
+      - ./config.json:/app/config.json
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8848/api/state', timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

@@ -1,0 +1,15 @@
+.git
+.gitignore
+data/
+printouts/
+*.db
+*.log
+config.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+README.md
+.dll
+.exe
+.DS_Store
