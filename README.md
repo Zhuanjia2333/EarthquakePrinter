@@ -368,7 +368,7 @@ USB 直连只在 Windows 上可用。
 ### 10.1 一句话起服务（docker compose，推荐）
 
 ```bash
-git clone https://github.com/<your-name>/EarthquakePrinter.git
+git clone https://github.com/Zhuanjia2333/EarthquakePrinter.git
 cd EarthquakePrinter
 cp config.example.json config.json          # 首次必须先有这个文件
 docker compose up -d --build
