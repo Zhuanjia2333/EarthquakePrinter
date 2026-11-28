@@ -22,6 +22,43 @@ from .template import TemplateStore, render
 
 PRIO = {"eew": 0, "manual": 0, "quake": 1}
 
+_BEEP_LOCK = threading.Lock()
+
+
+def alert_sound(enabled: bool) -> None:
+    """收到播报时在本机响两声提示（Windows）。
+
+    放在 daemon 线程里执行，绝不阻塞打印；Linux/容器里没有 winsound 就静默跳过。
+    先走系统提示音（跟随声卡音量），再用主板蜂鸣兜底（笔记本/静音时也能听到一声）。
+    """
+    if not enabled:
+        return
+
+    def run():
+        try:
+            import winsound
+        except Exception:
+            return
+        with _BEEP_LOCK:
+            try:
+                winsound.PlaySound("SystemNotification",
+                                   winsound.SND_ALIAS | winsound.SND_ASYNC)
+            except Exception:
+                try:
+                    winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                except Exception:
+                    pass
+            try:
+                time.sleep(0.08)
+                winsound.Beep(1200, 220)
+                time.sleep(0.12)
+                winsound.Beep(1650, 320)
+            except Exception:
+                pass
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 
 def _dist_km(lat1, lon1, lat2, lon2):
     """两点球面距离（km），缺值返回 None。"""
@@ -412,7 +449,8 @@ class Engine:
         return tcfg.get("main") or "standard"
 
     def print_event(self, ev: Event, reprint: bool = False, seq: int = 0,
-                    template_key: str | None = None) -> tuple[bool, str]:
+                    template_key: str | None = None,
+                    sound: bool | None = None) -> tuple[bool, str]:
         tkey = template_key or self.template_for(ev)
         templates = self.tstore.load_all()
         if tkey not in templates:
@@ -458,6 +496,9 @@ class Engine:
         self.store.log_print(ev.uid,
                              "%s M%s %s" % (ev.region_name, ev.mag_str(), ev.place),
                              ok, msg, len(data), str(pcfg.get("paper_mm", 80)))
+        if ok:
+            alert_sound(bool(self.cfg.monitor.get("sound", False))
+                        if sound is None else sound)
         self._emit("printed", (ev, ok, msg, doc))
         return ok, msg
 
@@ -471,7 +512,7 @@ class Engine:
                      region_key="cn_sc", region_name="四川",
                      extra={"url": "https://www.ceic.ac.cn/", "cat": "中国地震台网"})
             return self.print_event(demo, template_key=template_key or
-                                    self.cfg.templates.get("main"))
+                                    self.cfg.templates.get("main"), sound=True)
         except Exception as e:
             return False, "测试打印异常：%s: %s" % (type(e).__name__, e)
 

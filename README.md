@@ -280,6 +280,7 @@ URL        http://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geoj
 | **打印机离线**       | 顶栏会显示「离线」；开机 / 上电后点「测试打印」，事件表里对漏掉的震情可点「补打」                                                                |
 | **测试打印失败**      | 弹窗会显示具体原因（错误码）；日志里也有对应记录。驱动模式失败常见于句柄/端口，先看「最近错误」再点「检测连接」 |
 | **事件表多久刷新**     | 页面每 2 秒同步一次：事件有新增或状态变化才重绘（新行浅蓝高亮 4 秒），标题右侧显示「已同步 HH:MM:SS」；运行日志实时追加，只保留最近 400 行 |
+| **提示音不响**       | 只在本机 Windows 前台进程里有效（先播系统提示音，再用主板蜂鸣兜底）；Docker / 服务器上没有声卡，属正常。勾选后点一次「测试打印」即可听到两声，勾选前不响 |
 | **抓取慢或超时**      | 程序已强制 **IPv4 优先**（本机常拿到 IPv6 记录但 IPv6 不通，会把单次抓取拖到 20\~300 秒）；若仍慢，检查是否有代理 / VPN 拦截 `ceic.ac.cn`、`usgs.gov` |
 | **浏览器打不开**      | 看「启动 - 调试.bat」窗口里的实际地址与端口；端口被占用会自动 +1                                                                     |
 | **开机自启**        | 双击 `设置开机自启.bat`（在「启动」文件夹放快捷方式，静默启动不弹浏览器）；撤销用 `取消开机自启.bat`                                                 |
@@ -372,6 +373,12 @@ git clone https://github.com/Zhuanjia2333/EarthquakePrinter.git
 cd EarthquakePrinter
 cp config.example.json config.json          # 首次必须先有这个文件
 docker compose up -d --build
+```
+
+也可以直接拉 Actions 构建好的多架构镜像（amd64 / arm64），省掉本地构建：
+
+```bash
+docker pull ghcr.io/zhuanjia2333/earthquakeprinter:latest
 ```
 
 打开 `http://<宿主机IP>:8848`，进「打印机」页把 IP 改成你打印机的地址（默认占位 `192.168.1.100:9100`），
