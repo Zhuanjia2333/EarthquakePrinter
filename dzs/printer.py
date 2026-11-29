@@ -32,6 +32,68 @@ def probe_tcp(host: str, port: int = 9100, timeout: float = 1.5) -> bool:
         return False
 
 
+# ---------------------------------------------------------------- 打印后台服务
+
+_SPOOLER_CACHE = {"t": 0.0, "v": "unknown"}
+
+
+def spooler_state(ttl: float = 3.0) -> str:
+    """Windows 打印后台服务（Spooler）状态：running / stopped / unknown。
+
+    优化软件（如微软电脑管家「系统优化」）会把 Spooler 的启动类型改成"手动"，
+    重启后它就不自启，表现是「打印机还在，但一张都打不出来」。这里主动探测，
+    好在上层给出"是服务没开，不是打印机坏了"的明确提示。结果缓存 3 秒。
+    """
+    import time
+    if not IS_WIN:
+        return "unknown"
+    if time.time() - _SPOOLER_CACHE["t"] < ttl:
+        return _SPOOLER_CACHE["v"]
+    state = "unknown"
+    try:
+        advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+        SC_MANAGER_CONNECT = 0x0001
+        SERVICE_QUERY_STATUS = 0x0004
+        SERVICE_RUNNING = 0x00000004
+
+        advapi.OpenSCManagerW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
+        advapi.OpenSCManagerW.restype = wintypes.HANDLE
+        advapi.OpenServiceW.argtypes = [wintypes.HANDLE, wintypes.LPCWSTR, wintypes.DWORD]
+        advapi.OpenServiceW.restype = wintypes.HANDLE
+        advapi.CloseServiceHandle.argtypes = [wintypes.HANDLE]
+        advapi.CloseServiceHandle.restype = wintypes.BOOL
+
+        class SERVICE_STATUS(ctypes.Structure):
+            _fields_ = [("dwServiceType", wintypes.DWORD),
+                        ("dwCurrentState", wintypes.DWORD),
+                        ("dwControlsAccepted", wintypes.DWORD),
+                        ("dwWin32ExitCode", wintypes.DWORD),
+                        ("dwServiceSpecificExitCode", wintypes.DWORD),
+                        ("dwCheckPoint", wintypes.DWORD),
+                        ("dwWaitHint", wintypes.DWORD)]
+
+        advapi.QueryServiceStatus.argtypes = [wintypes.HANDLE, ctypes.POINTER(SERVICE_STATUS)]
+        advapi.QueryServiceStatus.restype = wintypes.BOOL
+
+        scm = advapi.OpenSCManagerW(None, None, SC_MANAGER_CONNECT)
+        if scm:
+            h = advapi.OpenServiceW(scm, "Spooler", SERVICE_QUERY_STATUS)
+            try:
+                if h:
+                    st = SERVICE_STATUS()
+                    if advapi.QueryServiceStatus(h, ctypes.byref(st)):
+                        state = "running" if st.dwCurrentState == SERVICE_RUNNING else "stopped"
+            finally:
+                if h:
+                    advapi.CloseServiceHandle(h)
+                advapi.CloseServiceHandle(scm)
+    except Exception:
+        state = "unknown"
+    _SPOOLER_CACHE["t"] = time.time()
+    _SPOOLER_CACHE["v"] = state
+    return state
+
+
 # ---------------------------------------------------------------- Windows 驱动
 
 if IS_WIN:
@@ -94,7 +156,13 @@ def send_windows(printer_name: str, data: bytes, doc_name: str = "地震播报")
     h = wintypes.HANDLE()
     ctypes.set_last_error(0)
     if not winspool.OpenPrinterW(printer_name, ctypes.byref(h), None):
-        return False, f"打开打印机失败（错误码 {ctypes.get_last_error()}）：{printer_name}"
+        code = ctypes.get_last_error()
+        # 1722 = RPC 服务器不可用：九成是打印后台服务被优化软件关掉了
+        if code == 1722 or spooler_state() == "stopped":
+            return False, ("打印后台服务（Spooler）没有运行，所有打印机都用不了。"
+                           "请双击项目里的「修复打印服务.bat」以管理员身份运行，"
+                           "再在电脑管家里关掉「系统优化/服务优化」以免它又被改回去。")
+        return False, f"打开打印机失败（错误码 {code}）：{printer_name}"
     if not h.value:
         return False, "打开打印机失败：返回了空句柄"
     try:
@@ -169,6 +237,8 @@ class Printer:
             ok = probe_tcp(self.cfg.get("ip", ""), int(self.cfg.get("port", 9100) or 9100))
             return ("在线" if ok else "离线") + f"（{self.cfg.get('ip')}:{self.cfg.get('port', 9100)}）"
         if mode == "windows":
+            if spooler_state() == "stopped":
+                return "打印后台服务未运行（Spooler 已停止，运行「修复打印服务.bat」）"
             names = list_printers()
             n = self.cfg.get("name", "")
             return ("已安装" if n in names else "未找到") + f"（{n}）"

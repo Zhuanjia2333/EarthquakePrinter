@@ -334,7 +334,13 @@ class ApiHandler(BaseHTTPRequestHandler):
 
             if path == "/api/printer/config":
                 p = self.eng.cfg.printer
-                p.update(body or {})
+                nb = dict(body or {})
+                # 驱动模式下打印机名是必需项：空值会把原本可用的配置冲掉，
+                # 表现就是顶栏「未找到（）」，一张都打不出来。
+                if (nb.get("mode") or p.get("mode")) == "windows" and not (nb.get("name") or "").strip():
+                    return self._json({"ok": False,
+                                       "err": "Windows 驱动模式必须选择打印机名，本次未保存"}, 400)
+                p.update(nb)
                 self.eng.cfg.save()
                 self.eng.printer = type(self.eng.printer)(p, os.path.join(self.eng.base_dir, "printouts"))
                 return self._json({"ok": True, "printer": p, "status": self.eng.printer.status()})
