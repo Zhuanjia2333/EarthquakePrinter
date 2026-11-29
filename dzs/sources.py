@@ -372,30 +372,63 @@ def fetch_p2pquake_eew(cfg: dict) -> list[Event]:
                      float(cfg.get("timeout", 12)))
     out = []
     for r in data or []:
-        eq = r.get("earthquake") or {}
-        hc = eq.get("hypocenter") or {}
-        issue = r.get("issue") or {}
+        # 上游偶发的畸形记录（r 不是对象、hypocenter 为空或缺 name）不能让整批解析失败，
+        # 否则整个源会返回 0 条。
+        if not isinstance(r, dict):
+            continue
+        eq = r.get("earthquake")
+        if not isinstance(eq, dict):
+            continue
+        hc = eq.get("hypocenter")
+        if not isinstance(hc, dict):
+            hc = {}
+        issue = r.get("issue")
+        if not isinstance(issue, dict):
+            issue = {}
         # P2PQuake 的 earthquake.time 为日本标准时间（UTC+9），不带时区后缀
         dt = None
         raw_t = eq.get("time") or ""
         try:
-            dt = datetime.strptime(raw_t, "%Y/%m/%d %H:%M:%S") - timedelta(hours=9)
+            dt = datetime.strptime(str(raw_t), "%Y/%m/%d %H:%M:%S") - timedelta(hours=9)
         except Exception:
-            dt = to_utc(parse_iso(raw_t))
+            try:
+                dt = to_utc(parse_iso(str(raw_t)))
+            except Exception:
+                dt = None
         if dt is None:
             continue
         scale = eq.get("maxScale")
+        lat = _num(hc.get("latitude"))
+        lon = _num(hc.get("longitude"))
+        # P2PQuake 约定：纬经度未知填 -200、深度/震级未知填 -1。
+        # 「震度速报」(ScalePrompt) 常常只有震度没有震源，这类记录没有位置也没有震级，
+        # 打出来毫无意义，且会和同一次地震的定位报生成不同 uid 造成重复播报，直接跳过。
+        if lat is None or lon is None:
+            continue
+        if not (-90.0 <= lat <= 90.0) or not (-180.0 <= lon <= 180.0):
+            continue
+        depth = _num(hc.get("depth"))
+        if depth is not None and depth < 0:
+            depth = None
+        mag = _num(hc.get("magnitude"))
+        if mag is not None and mag < 0:
+            mag = None
+        # 震中名可能缺失，此时回退到纬度/经度做稳定标识。这些值可能是数字，
+        # 必须先转字符串再截断，直接对 int/float 切片会抛 TypeError。
+        hc_name = hc.get("name")
+        hc_name = "" if hc_name is None else str(hc_name).strip()
+        if not hc_name:
+            hc_name = "北纬%.2f 东经%.2f" % (lat, lon)
         # 同一地震会连发多报（第1报/第2报/最终报），用「发震时刻+震中」作稳定 uid，
         # 避免每一条速报都当成新事件各打一张；报次差异体现在 rev 上。
-        eqid = "%s|%s" % (dt.strftime("%Y%m%d%H%M"),
-                          (hc.get("name") or hc.get("latitude") or "")[:14])
+        eqid = "%s|%s" % (dt.strftime("%Y%m%d%H%M"), hc_name[:14])
         out.append(Event(
             uid="eew_jma:%s" % eqid,
             source="p2pquake_eew", kind="eew", dt_utc=dt,
-            lat=_num(hc.get("latitude")), lon=_num(hc.get("longitude")),
-            depth=_num(hc.get("depth")), mag=_num(hc.get("magnitude")),
-            place=hc.get("name") or "", place_en=hc.get("name") or "",
-            rev=(issue.get("time") or "") + "/" + (issue.get("type") or ""),
+            lat=lat, lon=lon,
+            depth=depth, mag=mag,
+            place=hc_name, place_en=hc_name,
+            rev="%s/%s" % (issue.get("time") or "", issue.get("type") or ""),
             extra={"max_scale": scale, "scale_text": _scale_text(scale),
                    "serial": issue.get("type"), "correct": issue.get("correct"),
                    "report_time": issue.get("time"), "url": "https://www.p2pquake.net/",
