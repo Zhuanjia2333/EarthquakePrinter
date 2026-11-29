@@ -300,6 +300,25 @@ python main.py --selftest     # 测 10 个数据源连通性 + 4 套模板渲染
 python main.py --headless     # 纯后台监控，日志打在黑窗
 ```
 
+### 7.1 打印服务反复被关掉？（Windows 专用）
+
+症状：打印机在系统里显示正常，`Get-Printer` 里有 `GE801PN`，但一张都打不出来；或者重启后服务不会自己起来。
+
+原因：优化软件（**微软电脑管家「系统优化」**、各种“服务优化”工具）会把 `Print Spooler`
+的启动类型从“自动”改成“手动”，重启后没人调用它就一直停着。系统日志里能看到反复的
+`Print Spooler 服务的启动类型从 自动启动 更改为 按需启动`。
+
+三层处理：
+
+1. **临时修**：双击 `修复打印服务.bat`（自动提权，恢复“自动”并立即启动）。
+2. **长期兜底**：`tools\keep_spooler.ps1` 已注册两个 SYSTEM 计划任务
+   （`EQPrinter-KeepSpooler-OnStart` 开机跑、`EQPrinter-KeepSpooler-10Min` 每 10 分钟跑）：
+   启动类型不是“自动”就改回、服务没跑就拉起，动作写在 `data\spooler_guard.log`。
+   不想要就双击 `取消打印服务守护.bat`。
+3. **堵源头**：进优化软件关掉“系统优化 / 服务优化”，或把 Print Spooler 加入白名单。
+
+另外：队列里卡住一个 `Printing` 状态的旧任务会堵住后面所有打印，删掉它或重启 Spooler（会清空整个队列）。
+
 
 
 ***
