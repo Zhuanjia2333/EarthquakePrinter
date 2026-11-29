@@ -11,9 +11,33 @@ from __future__ import annotations
 import os
 import sys
 import time
+import traceback
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
+
+
+def log_fatal(text: str) -> None:
+    """pythonw 没有控制台，把崩溃写进 data/startup.log，方便排查「点了没反应」。"""
+    try:
+        folder = os.path.join(BASE, "data")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "startup.log"), "a", encoding="utf-8") as f:
+            f.write("[%s] %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
+    except Exception:
+        pass
+
+
+sys.excepthook = lambda tp, val, tb: log_fatal(
+    "".join(traceback.format_exception(tp, val, tb)))
+try:
+    import threading
+    threading.excepthook = lambda a: log_fatal(
+        "线程 %s 异常：%s" % (getattr(a.thread, "name", "?"),
+                            "".join(traceback.format_exception(
+                                a.exc_type, a.exc_value, a.exc_traceback))))
+except Exception:
+    pass
 
 
 def main():
@@ -47,4 +71,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        log_fatal(traceback.format_exc())
+        raise
